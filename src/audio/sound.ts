@@ -30,6 +30,10 @@ const musicFiles: Record<Music, string> = {
 const musicLoopSamples: Record<Music, number> = { menu: 3183158, game: 3078981, result: 3078982 };
 const aacPrimingSamples = 2112;
 
+// Effects heard over and over get a slight random pitch each time (about ±half a semitone), so the repeats don't
+// sound mechanical. Playback speed changes with it, by too little to notice on these short sounds.
+const pitchVariation: Partial<Record<Effect, number>> = { click: 0.03, industryHover: 0.03, cardHover: 0.03 };
+
 const musicFadeSeconds = 1;
 const mutedStorageKey = 'issuer-challenge-muted';
 
@@ -163,6 +167,8 @@ export function playEffect(name: Effect): EffectHandle {
     gain.connect(bus);
     source = audioContext.createBufferSource();
     source.buffer = audioBuffer;
+    const variation = pitchVariation[name];
+    if (variation) source.playbackRate.value = 1 + (Math.random() * 2 - 1) * variation;
     source.connect(gain);
     source.onended = () => gain?.disconnect();
     source.start();
