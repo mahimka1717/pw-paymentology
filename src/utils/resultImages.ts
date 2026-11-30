@@ -8,11 +8,17 @@ export const outcomeImages: Record<Outcome, string> = {
   'Stuck in Neutral': asset('/img/result/result3.webp'),
 };
 
-const preloaded = new Set<Outcome>();
+// Kept so the decoded image stays in memory: the screen then shows it without decoding it mid-animation.
+const preloaded = new Map<Outcome, HTMLImageElement>();
 
-/** The outcome is known as soon as the last question is answered: fetch its image while the player reads the feedback. */
+/**
+ * The outcome is known as soon as the last question is answered: fetch and decode its image while the player
+ * reads the feedback. Undoing that answer and picking another one preloads the new outcome the same way.
+ */
 export function preloadOutcomeImage(outcome: Outcome) {
   if (preloaded.has(outcome)) return;
-  preloaded.add(outcome);
-  new Image().src = outcomeImages[outcome];
+  const image = new Image();
+  image.src = outcomeImages[outcome];
+  image.decode().catch(() => undefined);
+  preloaded.set(outcome, image);
 }

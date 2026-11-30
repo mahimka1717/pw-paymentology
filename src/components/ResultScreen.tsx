@@ -39,7 +39,10 @@ function StyleIcon({ style }: { style: Style }) {
   return <img src={styleIcons[style]} alt={style} style={{ width: '100%', height: '100%', display: 'block' }} />;
 }
 
-export function ResultScreen({ phase, outcome, style, onRestart }: Props) {
+export function ResultScreen({ phase: screenPhase, outcome, style, onRestart }: Props) {
+  // The enter animations run into the idle phase (850ms after the screen opens) and are kept through it: on a first,
+  // busy open they start late, and dropping them at idle made the icon and the rest jump to their end state.
+  const phase: Phase = screenPhase === 'idle' ? 'enter' : screenPhase;
   const [outcomeImageRef, outcomeImageReady] = useImageReady(outcome);
 
   return (
@@ -181,6 +184,7 @@ export function ResultScreen({ phase, outcome, style, onRestart }: Props) {
           <div className="mt-4 flex justify-center lg:absolute lg:bottom-[78px] lg:left-0 lg:mt-0 lg:justify-start" style={{ zIndex: 10, ...(phase === 'enter' ? { opacity: 0, animation: `cascade-in ${animationMs(500)} ease ${animationMs(300)} forwards` } : phase === 'exit' ? { animation: `cascade-out ${animationMs(333)} ease forwards` } : {}) }}>
             <button
               onClick={onRestart}
+              data-sound="transition"
               className="result-restart-button group flex h-[44px] w-auto items-center justify-center gap-[10px] rounded-[33px] border-2 border-white bg-transparent px-[20px] text-[16px] font-normal text-white transition-all active:scale-[1.2] active:!bg-[#773cf5] md:h-[66px] md:w-[212px] md:text-[24px] md:font-semibold"
               style={{ fontFamily: "'Inter', sans-serif", lineHeight: 1, visibility: 'hidden' }}
             >

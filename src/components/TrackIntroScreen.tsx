@@ -56,6 +56,7 @@ export function TrackIntroScreen({ phase, track, onStart, keepTitle }: Props) {
               role="button"
               tabIndex={0}
               aria-label="Start"
+              data-sound="transition"
               onKeyDown={(event) => {
                 if (event.key === 'Enter' || event.key === ' ') {
                   event.preventDefault();
@@ -112,6 +113,7 @@ export function TrackIntroScreen({ phase, track, onStart, keepTitle }: Props) {
           <div className="mt-[10px] flex justify-center lg:mt-0 lg:justify-start" style={cascade(phase === 'idle' ? 'enter' : phase, 3, 4)}>
             <button
               onClick={onStart}
+              data-sound="transition"
               className="track-intro-start group flex h-[44px] w-auto items-center justify-center gap-[10px] rounded-[29px] border-2 border-white bg-transparent px-[25px] text-[16px] font-normal text-white transition-all active:!border-white active:!bg-transparent active:!text-white md:h-[66px] md:w-[212px] md:gap-6 md:rounded-[33px] md:px-0 md:text-[24px] md:font-semibold"
               style={{ fontFamily: "'Inter', sans-serif", lineHeight: 1 }}
             >

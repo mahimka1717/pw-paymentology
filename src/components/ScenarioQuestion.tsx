@@ -66,6 +66,7 @@ export function ScenarioQuestion({ scenario, scenarioIndex, totalScenarios, sele
         type="button"
         className="absolute right-[10px] top-[10px] z-30 grid h-8 w-8 place-items-center rounded-full border-2 border-current bg-transparent text-white transition-colors enabled:hover:text-[#D2AFFE] enabled:active:text-[#A586FF] md:right-[24px] md:top-[24px] md:h-10 md:w-10"
         aria-label="Reset answer"
+        data-sound="undo"
         disabled={selectedOption === null || resettingOption}
         style={{ opacity: selectedOption === null || resettingOption ? 0.35 : 1, cursor: selectedOption === null || resettingOption ? 'default' : 'pointer' }}
         onMouseDown={(event) => event.stopPropagation()}

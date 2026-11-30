@@ -1,5 +1,9 @@
 import { useState } from 'react';
 import { animationMs } from '../utils/animationTiming';
+import { createVoice } from '../audio/sound';
+
+// One at a time: moving straight onto the next card cuts the previous card's sound.
+const cardHoverVoice = createVoice('cardHover');
 
 interface Props {
   title: string;
@@ -34,6 +38,10 @@ export function OptionCard({ title, description, optionId, selected, disabled, r
         data-option-card
         data-analytics-id={`scenario_option_${optionId.toLowerCase()}`}
         onClick={onSelect}
+        // With the colour change, which only mice get (see .game-option-interactive in index.css).
+        onPointerEnter={(event) => {
+          if (event.pointerType === 'mouse' && !selected && !disabled && !resetting) cardHoverVoice.play();
+        }}
         onMouseDown={selected ? event => event.stopPropagation() : undefined}
         disabled={disabled && !resetting}
         className={`group relative flex h-full w-full lg:min-h-[174px] flex-col text-left py-[14px] px-[14px] lg:py-[25px] lg:px-[20px] rounded-[12px] lg:rounded-[16px] shadow-[5px_5px_10px_0_rgba(0,0,0,0.20)] transition-opacity duration-200 ease-in-out ${resetting ? 'pointer-events-none bg-white opacity-100 transition-[background-color,box-shadow,opacity] duration-[350ms] ease-in-out' : ''} ${

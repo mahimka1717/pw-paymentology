@@ -10,6 +10,7 @@ import { animationMs, scaledMs } from '../utils/animationTiming';
 import { trackEvent } from '../utils/analytics';
 import { DESKTOP_QUERY, useMediaQuery } from '../hooks/useMediaQuery';
 import { asset } from '../utils/asset';
+import { playEffect, type EffectHandle } from '../audio/sound';
 
 interface Props {
   phase: Phase;
@@ -82,6 +83,12 @@ export function GameScreen({
   const [resettingOption, setResettingOption] = useState(false);
   const [insightHintSeen, setInsightHintSeen] = useState(false);
   const revealTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  // StatsTicker runs while the score bars move after a choice; it stops when they do and the feedback pops up.
+  const statsTickerRef = useRef<EffectHandle | null>(null);
+  const stopStatsTicker = () => {
+    statsTickerRef.current?.stop();
+    statsTickerRef.current = null;
+  };
   const insightPopupRef = useRef<HTMLDivElement>(null);
   const insightToggleRef = useRef<HTMLButtonElement>(null);
   const mascotRef = useRef<HTMLDivElement>(null);
@@ -130,6 +137,7 @@ export function GameScreen({
   useEffect(() => {
     return () => {
       if (revealTimeoutRef.current) clearTimeout(revealTimeoutRef.current);
+      statsTickerRef.current?.stop();
     };
   }, []);
 
@@ -160,6 +168,8 @@ export function GameScreen({
       momentum_delta: delta.momentum,
     });
     onChoose(index, delta, aggressive);
+    stopStatsTicker();
+    statsTickerRef.current = playEffect('statsTicker');
     setShowScoreDelta(true);
     setShowInsight(false);
     if (revealTimeoutRef.current) clearTimeout(revealTimeoutRef.current);
@@ -170,6 +180,8 @@ export function GameScreen({
         scenario_number: scenarioIndex + 1,
         method: 'automatic',
       });
+      stopStatsTicker();
+      playEffect('popup');
       setShowFeedback(true);
       setShowActionButtons(true);
       revealTimeoutRef.current = null;
@@ -199,6 +211,7 @@ export function GameScreen({
 
   // Shared by Next and Go back: closes popups and plays the question's exit before switching question.
   function leaveQuestion(isLastScenario: boolean, onDone: () => void) {
+    stopStatsTicker();
     setExitWithFeedbackOpen(showFeedback);
     setExitWithInsightOpen(showInsight);
     if (revealTimeoutRef.current) {
@@ -225,6 +238,7 @@ export function GameScreen({
 
   const handleResetOption = () => {
     if (resettingOption) return;
+    stopStatsTicker();
 
     if (revealTimeoutRef.current) {
       clearTimeout(revealTimeoutRef.current);
@@ -447,6 +461,7 @@ export function GameScreen({
                             scenario_id: scenario.id,
                             scenario_number: scenarioIndex + 1,
                           });
+                          playEffect('popup');
                           setShowInsight(true);
                         }
                       }}
@@ -472,6 +487,7 @@ export function GameScreen({
                   {/* Next button */}
                   <button
                     data-keeps-popups
+                    data-sound="transition"
                     onClick={handleNext}
                     className={`game-action-button group flex h-[44px] items-center justify-center gap-[10px] whitespace-nowrap px-[20px] text-[14px] transition-colors md:h-[48px] md:text-[20px] ${buttonsExiting ? 'game-button-exit' : 'game-button-enter'}`}
                     style={{

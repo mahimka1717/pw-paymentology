@@ -17,6 +17,10 @@ import { AnimatedBillboard } from './AnimatedBillboard';
 import { asset } from '../utils/asset';
 import { buildingImage, desktopBuildingSrcSet, preloadBuilding } from '../utils/buildingImages';
 import { preloadOutcomeImage } from '../utils/resultImages';
+import { createVoice, playEffect, preloadMusic, setMusic } from '../audio/sound';
+
+// Hovering an industry, in the list or on the city: a new one cuts the one before, leaving stops it.
+const industryHoverVoice = createVoice('industryHover');
 
 const GameScreen = lazy(() =>
   import('./GameScreen').then(module => ({ default: module.GameScreen })),
@@ -148,12 +152,26 @@ export default function App() {
     }
   }, [isMobileVideo, videoVisible]);
 
-  // Once the last question is answered, fetch the result screen's code (with its inlined icons) and outcome image.
+  // Once the last question is answered, fetch the result screen's code (with its inlined icons), outcome image and music.
   useEffect(() => {
     if (!game.upcomingOutcome) return;
     void import('./ResultScreen');
     preloadOutcomeImage(game.upcomingOutcome);
+    preloadMusic('result');
   }, [game.upcomingOutcome]);
+
+  // Each screen has its music: menu for the select and intro screens, then game, then result. The game music is
+  // fetched while the player reads the intro.
+  useEffect(() => {
+    setMusic(game.screen === 'game' ? 'game' : game.screen === 'result' ? 'result' : 'menu');
+    if (game.screen === 'intro') preloadMusic('game');
+  }, [game.screen]);
+
+  // Only with a mouse: on touch the highlight comes from the tap, which already clicks.
+  useEffect(() => {
+    if (hoveredTrackId && window.matchMedia('(hover: hover) and (pointer: fine)').matches) industryHoverVoice.play();
+    else industryHoverVoice.stop();
+  }, [hoveredTrackId]);
 
   // On desktop, set it in a layout effect so screen-specific CSS applies in the same frame as the new screen.
   useLayoutEffect(() => {
@@ -457,7 +475,11 @@ export default function App() {
 
     const handleClick = (event: MouseEvent) => {
       if (game.screen !== 'intro' || phase === 'exit') return;
-      if (isPointOnBuilding(event.clientX, event.clientY)) startGame();
+      if (!isPointOnBuilding(event.clientX, event.clientY)) return;
+      // Same sounds as Let's go: this click is on the page, not on a button the click sounds pick up.
+      playEffect('click');
+      playEffect('stinger');
+      startGame();
     };
 
     const clearHover = () => building.classList.remove('is-hovered');
