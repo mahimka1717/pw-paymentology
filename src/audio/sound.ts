@@ -44,11 +44,11 @@ const formats: Format[] = (() => {
   }
 })();
 
-// Effects heard over and over get a slight random pitch each time (about ±half a semitone), so the repeats don't
-// sound mechanical. Playback speed changes with it, by too little to notice on these short sounds.
-const pitchVariation: Partial<Record<Effect, number>> = { click: 0.03, industryHover: 0.03, cardHover: 0.03 };
-
-const musicFadeSeconds = 1;
+// Screen changes: the outgoing track fades out quickly and the next one starts after it at full volume, so two
+// tracks at different tempos never play over each other.
+const musicFadeOutSeconds = 0.3;
+// Long enough to avoid a click when a track starts, too short to hear as a fade.
+const musicStartRampSeconds = 0.01;
 const mutedStorageKey = 'issuer-challenge-muted';
 
 let context: AudioContext | null = null;
@@ -201,8 +201,6 @@ export function playEffect(name: Effect): EffectHandle {
     gain.connect(bus);
     source = audioContext.createBufferSource();
     source.buffer = audioBuffer;
-    const variation = pitchVariation[name];
-    if (variation) source.playbackRate.value = 1 + (Math.random() * 2 - 1) * variation;
     source.connect(gain);
     source.onended = () => gain?.disconnect();
     source.start();
@@ -261,7 +259,7 @@ async function startMusic(name: Music) {
   // The screen changed again while this track loaded.
   if (request !== musicRequest || wantedMusic !== name) return;
 
-  fadeOutMusic();
+  const startAt = fadeOutMusic();
   const { start, end } = loopPoints(name, buffer);
   const gain = audioContext.createGain();
   gain.connect(bus);
@@ -271,26 +269,27 @@ async function startMusic(name: Music) {
   source.loopStart = start;
   source.loopEnd = end;
   source.connect(gain);
-  const now = audioContext.currentTime;
-  gain.gain.setValueAtTime(0, now);
-  gain.gain.linearRampToValueAtTime(1, now + musicFadeSeconds);
-  source.start(now, start);
+  gain.gain.setValueAtTime(0, startAt);
+  gain.gain.linearRampToValueAtTime(1, startAt + musicStartRampSeconds);
+  source.start(startAt, start);
   playingMusic = { name, source, gain };
 }
 
+/** Fades the playing track out; returns when the next one can start. */
 function fadeOutMusic() {
-  if (!playingMusic || !context) return;
+  const now = context?.currentTime ?? 0;
+  if (!playingMusic || !context) return now;
   const { source, gain } = playingMusic;
-  const now = context.currentTime;
   gain.gain.cancelScheduledValues(now);
   gain.gain.setValueAtTime(gain.gain.value, now);
-  gain.gain.linearRampToValueAtTime(0, now + musicFadeSeconds);
-  source.stop(now + musicFadeSeconds + 0.05);
+  gain.gain.linearRampToValueAtTime(0, now + musicFadeOutSeconds);
+  source.stop(now + musicFadeOutSeconds + 0.02);
   source.onended = () => gain.disconnect();
   playingMusic = null;
+  return now + musicFadeOutSeconds;
 }
 
-/** Sets the music for the current screen: crossfades to it, or starts it on the first interaction. */
+/** Sets the music for the current screen: switches to it, or starts it on the first interaction. */
 export function setMusic(name: Music) {
   wantedMusic = name;
   // Before the first interaction it can't play yet: it is fetched then, so the page's first load stays light.

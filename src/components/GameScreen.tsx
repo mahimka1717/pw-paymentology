@@ -89,7 +89,6 @@ export function GameScreen({
     statsTickerRef.current?.stop();
     statsTickerRef.current = null;
   };
-  const insightPopupRef = useRef<HTMLDivElement>(null);
   const insightToggleRef = useRef<HTMLButtonElement>(null);
   const mascotRef = useRef<HTMLDivElement>(null);
   const buttonsAreaRef = useRef<HTMLDivElement>(null);
@@ -145,7 +144,8 @@ export function GameScreen({
     if (!showInsight || isClosingInsight) return;
     const handler = (e: MouseEvent) => {
       const target = e.target as Node;
-      if (insightPopupRef.current?.contains(target)) return;
+      // Rendered twice (phone and desktop layouts), and the ref holds only one: a press in either isn't outside.
+      if ((target as Element).closest?.('[data-popup="insight"]')) return;
       if (insightToggleRef.current?.contains(target)) return;
       // Next closes the insight itself as the question leaves (see FeedbackPopup).
       if ((target as Element).closest?.('[data-keeps-popups]')) return;
@@ -289,7 +289,7 @@ export function GameScreen({
             )}
             {showInsight && !isClosingInsight && (
               <div
-                ref={insightPopupRef}
+                data-popup="insight"
                 className="absolute bottom-[20px] left-[calc(var(--insight-anchor-x)-604px)] z-40 hidden w-[500px] rounded-[16px] bg-white p-[40px] shadow-[5px_5px_10px_0_rgba(0,0,0,0.20)] lg:block"
                 style={{ animation: `slide-in-from-right ${animationMs(500)} cubic-bezier(0.22,0.61,0.36,1) forwards` }}
               >
@@ -393,7 +393,7 @@ export function GameScreen({
                   {/* Mobile insight popup */}
                   {showInsight && (
                     <div
-                      ref={insightPopupRef}
+                data-popup="insight"
                       className="z-40 lg:hidden left-0 right-0 mx-auto w-full max-w-[300px] md:max-w-[350px] p-[16px] pr-[36px] md:p-[24px] md:pr-[48px]"
                       style={{
                         position: 'absolute',

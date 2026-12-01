@@ -66,6 +66,8 @@ export function FeedbackPopup({ feedback, optionIndex, onClose }: Props) {
     const handler = (e: MouseEvent) => {
       // Next closes the popup itself as the question leaves; closing it here on mousedown would undim the question first.
       if ((e.target as Element).closest?.('[data-keeps-popups]')) return;
+      // The popup is rendered twice (phone and desktop layouts): a press in the other copy isn't outside either.
+      if ((e.target as Element).closest?.('[data-popup="feedback"]')) return;
       if (ref.current && !ref.current.contains(e.target as Node)) {
         onClose();
       }
@@ -77,6 +79,7 @@ export function FeedbackPopup({ feedback, optionIndex, onClose }: Props) {
   return (
     <div
       ref={ref}
+      data-popup="feedback"
       className="feedback-bounce-in"
       style={{ position: 'relative', zIndex: 40 }}
     >
