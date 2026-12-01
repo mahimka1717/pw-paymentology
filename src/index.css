@@ -1100,3 +1100,29 @@ h6 {
     animation: fade-out calc(250ms * var(--animation-scale, 1)) ease forwards;
   }
 }
+
+/* Sound on/off, bottom right (SoundButton) */
+.sound-button {
+  right: 16px;
+  bottom: calc(16px + env(safe-area-inset-bottom));
+  width: 44px;
+  height: 44px;
+  border: 2px solid;
+  background: rgba(21, 21, 74, 0.35);
+}
+.sound-button-icon {
+  width: 22px;
+  height: 22px;
+}
+@media (min-width: 1025px) {
+  .sound-button {
+    right: 56px;
+    bottom: var(--topbar-padding-y);
+    width: 52px;
+    height: 52px;
+  }
+  .sound-button-icon {
+    width: 26px;
+    height: 26px;
+  }
+}

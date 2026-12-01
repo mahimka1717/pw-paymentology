@@ -387,7 +387,7 @@ export function GameScreen({
             </div>
 
             {/* Buttons area — fixed to bottom on mobile (hidden until answered), always reserves space on desktop */}
-            <div ref={buttonsAreaRef} className={`game-actions-area p-[20px] pb-[calc(20px+env(safe-area-inset-bottom))] bg-[#783cff] lg:static lg:mt-[28px] lg:mb-0 lg:p-0 lg:pb-0 lg:bg-transparent h-auto flex flex-row flex-wrap items-center justify-center gap-3 md:gap-4 ${selectedOption !== null && showActionButtons && phase !== 'exit' ? `game-actions-area-fixed-mobile ${buttonsExiting ? 'is-hiding' : ''}` : 'hidden lg:flex'} lg:min-h-[48px]`}>
+            <div ref={buttonsAreaRef} className={`game-actions-area p-[20px] pr-[72px] pb-[calc(20px+env(safe-area-inset-bottom))] bg-[#783cff] lg:static lg:mt-[28px] lg:mb-0 lg:p-0 lg:pb-0 lg:bg-transparent h-auto flex flex-row flex-wrap items-center justify-center gap-3 md:gap-4 ${selectedOption !== null && showActionButtons && phase !== 'exit' ? `game-actions-area-fixed-mobile ${buttonsExiting ? 'is-hiding' : ''}` : 'hidden lg:flex'} lg:min-h-[48px]`}>
               {selectedOption !== null && showActionButtons && phase !== 'exit' && (
                 <>
                   {/* Mobile insight popup */}

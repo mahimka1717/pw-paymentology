@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { isMuted, onMutedChange, setMuted } from '../audio/sound';
+import { exitGame } from '../utils/exitGame';
 
 interface Props {
   showNavigation: boolean;
@@ -12,11 +12,8 @@ export function TopBar({ showNavigation, onGoBack, onPlayAgain }: Props) {
   const [backPressed, setBackPressed] = useState(false);
   const [logoHovered, setLogoHovered] = useState(false);
   const [logoPressed, setLogoPressed] = useState(false);
-  const [soundHovered, setSoundHovered] = useState(false);
-  const [soundPressed, setSoundPressed] = useState(false);
-  const [muted, setMutedState] = useState(isMuted);
-
-  useEffect(() => onMutedChange(setMutedState), []);
+  const [closeHovered, setCloseHovered] = useState(false);
+  const [closePressed, setClosePressed] = useState(false);
 
   // Hiding the buttons takes them out from under the pointer without a pointerleave (Safari sends none), so
   // the hover and pressed states are cleared here; otherwise a label like "Play again" stays on screen.
@@ -35,7 +32,7 @@ export function TopBar({ showNavigation, onGoBack, onPlayAgain }: Props) {
 
   const backColor = backPressed ? '#A586FF' : 'white';
   const logoFill = logoPressed ? '#A586FF' : logoHovered ? '#D2AFFE' : 'white';
-  const soundColor = soundPressed ? '#A586FF' : soundHovered ? '#D2AFFE' : 'white';
+  const closeColor = closePressed ? '#A586FF' : closeHovered ? '#D2AFFE' : 'white';
 
   return (
     <div
@@ -136,24 +133,23 @@ export function TopBar({ showNavigation, onGoBack, onPlayAgain }: Props) {
         </button>
       </div>
 
-      {/* Sound on/off: on every screen, in the corner, including the select screen where Play again is hidden */}
+      {/* Close: back to the page the game was launched from (the portal asked for it in the top-right corner) */}
       <button
         type="button"
         className="border-0 bg-transparent p-0"
-        aria-label={muted ? 'Sound on' : 'Sound off'}
-        aria-pressed={muted}
-        title={muted ? 'Sound on' : 'Sound off'}
+        aria-label="Close the game"
+        title="Close"
         onPointerEnter={(event) => {
-          if (event.pointerType === 'mouse') setSoundHovered(true);
+          if (event.pointerType === 'mouse') setCloseHovered(true);
         }}
         onPointerLeave={() => {
-          setSoundHovered(false);
-          setSoundPressed(false);
+          setCloseHovered(false);
+          setClosePressed(false);
         }}
-        onPointerDown={() => setSoundPressed(true)}
-        onPointerUp={() => setSoundPressed(false)}
-        onPointerCancel={() => setSoundPressed(false)}
-        onClick={() => setMuted(!muted)}
+        onPointerDown={() => setClosePressed(true)}
+        onPointerUp={() => setClosePressed(false)}
+        onPointerCancel={() => setClosePressed(false)}
+        onClick={exitGame}
       >
         <svg
           className="topbar-logo-icon h-[27px] w-[27px]"
@@ -161,14 +157,9 @@ export function TopBar({ showNavigation, onGoBack, onPlayAgain }: Props) {
           fill="none"
           xmlns="http://www.w3.org/2000/svg"
           aria-hidden="true"
-          style={{ color: soundColor, transition: 'color 0.15s ease' }}
+          style={{ color: closeColor, transition: 'color 0.15s ease' }}
         >
-          <path className="topbar-logo-path" d="M4 15H11L20 7V33L11 25H4V15Z" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" />
-          {muted ? (
-            <path className="topbar-logo-path" d="M26 15L35 25M35 15L26 25" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" />
-          ) : (
-            <path className="topbar-logo-path" d="M26 14.5C28.5 17.5 28.5 22.5 26 25.5M30.5 10C35.5 15.5 35.5 24.5 30.5 30" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" />
-          )}
+          <path className="topbar-logo-path" d="M8 9L30 31M30 9L8 31" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" />
         </svg>
       </button>
       </div>

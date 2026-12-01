@@ -7,6 +7,7 @@ import { TrackSelectScreen } from './TrackSelectScreen';
 // Not lazy: on a slow connection its chunk would queue behind images and leave the intro blank.
 import { TrackIntroScreen } from './TrackIntroScreen';
 import { TopBar } from './TopBar';
+import { SoundButton } from './SoundButton';
 import { smoothScrollTo } from '../utils/smoothScroll';
 import { animationMs, scaledMs } from '../utils/animationTiming';
 import { trackEvent } from '../utils/analytics';
@@ -497,6 +498,7 @@ export default function App() {
   return (
     <>
       <TopBar showNavigation={game.screen !== 'select'} onGoBack={handleGoBack} onPlayAgain={restartGame} />
+      <SoundButton />
 
       {/* Video background — fades on select screen */}
       <div
