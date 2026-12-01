@@ -3,7 +3,11 @@ import { asset } from '../utils/asset';
 /**
  * Game audio on Web Audio: looping music per screen and short UI effects (see doc/sound Implementation Notes).
  * Browsers only allow sound after the player's first click, tap or key press, so nothing plays before that;
- * the music for the current screen starts then. All files are AAC (.m4a): the one format every browser plays.
+ * the music for the current screen starts then.
+ *
+ * Every sound is in two formats. Ogg Vorbis goes to browsers that play it (Chrome, Edge, Firefox, on Android too):
+ * they decode it themselves, while AAC on Android goes through the phone's own decoder, which left a Pixel silent.
+ * Safari gets AAC (.m4a). If a file fails to decode, the other format is tried.
  */
 
 export type Effect = 'click' | 'stinger' | 'industryHover' | 'cardHover' | 'statsTicker' | 'popup' | 'undo';
@@ -30,6 +34,16 @@ const musicFiles: Record<Music, string> = {
 const musicLoopSamples: Record<Music, number> = { menu: 3183158, game: 3078981, result: 3078982 };
 const aacPrimingSamples = 2112;
 
+type Format = 'ogg' | 'm4a';
+
+const formats: Format[] = (() => {
+  try {
+    return document.createElement('audio').canPlayType('audio/ogg; codecs="vorbis"') ? ['ogg', 'm4a'] : ['m4a', 'ogg'];
+  } catch {
+    return ['m4a', 'ogg'];
+  }
+})();
+
 // Effects heard over and over get a slight random pitch each time (about ±half a semitone), so the repeats don't
 // sound mechanical. Playback speed changes with it, by too little to notice on these short sounds.
 const pitchVariation: Partial<Record<Effect, number>> = { click: 0.03, industryHover: 0.03, cardHover: 0.03 };
@@ -44,6 +58,7 @@ let effectsBus: GainNode | null = null;
 
 const fileData = new Map<string, Promise<ArrayBuffer>>();
 const decoded = new Map<string, Promise<AudioBuffer>>();
+const bufferFormat = new WeakMap<AudioBuffer, Format>();
 
 let muted = readMuted();
 const mutedListeners = new Set<(muted: boolean) => void>();
@@ -61,26 +76,45 @@ function readMuted() {
 }
 
 /** Downloads a file without decoding it: possible before the first interaction, so the sound is ready by then. */
-function fetchFile(file: string) {
-  let data = fileData.get(file);
+function fetchFile(file: string, format: Format = formats[0]) {
+  const key = `${file}.${format}`;
+  let data = fileData.get(key);
   if (!data) {
-    data = fetch(asset(`/audio/${file}.m4a`)).then(response => {
-      if (!response.ok) throw new Error(`Sound ${file}: ${response.status}`);
+    data = fetch(asset(`/audio/${key}`)).then(response => {
+      if (!response.ok) throw new Error(`Sound ${key}: ${response.status}`);
       return response.arrayBuffer();
     });
-    data.catch(() => fileData.delete(file));
-    fileData.set(file, data);
+    data.catch(() => fileData.delete(key));
+    fileData.set(key, data);
   }
   return data;
+}
+
+async function decodeFormats(audioContext: AudioContext, file: string) {
+  let lastError: unknown;
+  for (const format of formats) {
+    try {
+      const data = await fetchFile(file, format);
+      // decodeAudioData detaches the data it gets, so hand it a copy and keep the original for a retry.
+      // The callback form as well as the promise: older Safari only has the callback.
+      const buffer = await new Promise<AudioBuffer>((resolve, reject) => {
+        const result = audioContext.decodeAudioData(data.slice(0), resolve, reject);
+        result?.then?.(resolve, reject);
+      });
+      bufferFormat.set(buffer, format);
+      return buffer;
+    } catch (error) {
+      lastError = error;
+    }
+  }
+  throw lastError;
 }
 
 function decodeFile(file: string) {
   if (!context) return null;
   let buffer = decoded.get(file);
   if (!buffer) {
-    const audioContext = context;
-    // decodeAudioData detaches the data it gets, so hand it a copy and keep the original for a retry.
-    buffer = fetchFile(file).then(data => audioContext.decodeAudioData(data.slice(0)));
+    buffer = decodeFormats(context, file);
     buffer.catch(() => decoded.delete(file));
     decoded.set(file, buffer);
   }
@@ -205,6 +239,8 @@ export function createVoice(name: Effect) {
 function loopPoints(name: Music, buffer: AudioBuffer) {
   const loopSeconds = musicLoopSamples[name] / 44100;
   const extra = buffer.duration - loopSeconds;
+  // Vorbis has no encoder delay: the loop starts at the first sample.
+  if (bufferFormat.get(buffer) === 'ogg') return { start: 0, end: Math.min(buffer.duration, loopSeconds) };
   // Within a few milliseconds: the decoder trimmed the padding and the whole buffer is the loop.
   if (extra < 0.01) return { start: 0, end: buffer.duration };
   const start = Math.min(aacPrimingSamples / 44100, extra);
