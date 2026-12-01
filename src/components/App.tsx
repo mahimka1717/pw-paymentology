@@ -16,6 +16,7 @@ import { buildingNeonLayers } from '../data/buildingNeon';
 import { standaloneBillboards } from '../data/standaloneBillboards';
 import { AnimatedBillboard } from './AnimatedBillboard';
 import { asset } from '../utils/asset';
+import { loadScreen } from '../utils/loadScreen';
 import { buildingImage, desktopBuildingSrcSet, preloadBuilding } from '../utils/buildingImages';
 import { preloadOutcomeImage } from '../utils/resultImages';
 import { createVoice, playEffect, preloadMusic, setMusic } from '../audio/sound';
@@ -24,11 +25,22 @@ import { createVoice, playEffect, preloadMusic, setMusic } from '../audio/sound'
 const industryHoverVoice = createVoice('industryHover');
 
 const GameScreen = lazy(() =>
-  import('./GameScreen').then(module => ({ default: module.GameScreen })),
+  loadScreen(() => import('./GameScreen')).then(module => ({ default: module.GameScreen })),
 );
 const ResultScreen = lazy(() =>
-  import('./ResultScreen').then(module => ({ default: module.ResultScreen })),
+  loadScreen(() => import('./ResultScreen')).then(module => ({ default: module.ResultScreen })),
 );
+
+// Both screens are fetched early in the visit, a while after the page has loaded: a tab kept open across a new
+// build then already has them (see loadScreen). A failure here is left to the screen's own load.
+function prefetchScreens() {
+  window.setTimeout(() => {
+    void import('./GameScreen').catch(() => undefined);
+    void import('./ResultScreen').catch(() => undefined);
+  }, 2000);
+}
+if (document.readyState === 'complete') prefetchScreens();
+else window.addEventListener('load', prefetchScreens, { once: true });
 
 export type Phase = 'enter' | 'idle' | 'exit';
 
